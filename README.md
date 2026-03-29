@@ -73,13 +73,15 @@ Accounts are managed via `omada auth` commands and stored in `~/.config/omada-cl
 
 ### Environment Variables
 
-| Variable        | Description                                                              |
-| --------------- | ------------------------------------------------------------------------ |
-| `OMADA_ACCOUNT` | Override the active account for all commands (same as `--account` flag)  |
-| `OMADA_SITE_ID` | Override the default site ID for all commands (same as `--site` flag)    |
-| `OMADA_LOG_LEVEL` | Logging verbosity: `debug`, `info`, `warn`, `error`, `silent` (default: `info`) |
-| `OMADA_OUTPUT`  | Default output format: `table`, `json`, `yaml`, `csv` (default: `table`) |
-| `OMADA_NO_COLOR` | Set to `true` to disable color output                                   |
+Each setting can be passed as a flag per command or set as an environment variable to apply globally.
+
+| Variable          | Flag          | Default  | Description                                              |
+| ----------------- | ------------- | -------- | -------------------------------------------------------- |
+| `OMADA_ACCOUNT`   | `--account`   | -        | Active account name                                      |
+| `OMADA_SITE_ID`   | `--site`      | -        | Default site ID                                          |
+| `OMADA_OUTPUT`    | `--output`    | `table`  | Output format: `table`, `json`, `yaml`, `csv`            |
+| `OMADA_NO_COLOR`  | `--no-color`  | `false`  | Disable color output                                     |
+| `OMADA_LOG_LEVEL` | -             | `info`   | Logging verbosity: `debug`, `info`, `warn`, `error`, `silent` |
 
 ## Authentication
 
