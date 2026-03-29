@@ -34,18 +34,32 @@ omada devices list --site <siteId>
 
 ### Configuration
 
-Set environment variables before running (or use a `.env` file):
+Add your first controller account:
 
 ```bash
-export OMADA_BASE_URL=https://your-omada-controller.local
-export OMADA_CLIENT_ID=your-client-id
-export OMADA_CLIENT_SECRET=your-client-secret
-export OMADA_OMADAC_ID=your-omadac-id
+# Client credentials (non-interactive, best for scripts and AI agents)
+omada auth add home \
+  --url https://omada.local \
+  --omadac-id <omadacId> \
+  --client-id <clientId> \
+  --client-secret <clientSecret>
+
+# Authorization code (browser-based OAuth login)
+omada auth add home \
+  --url https://omada.local \
+  --omadac-id <omadacId> \
+  --client-id <clientId> \
+  --client-secret <clientSecret> \
+  --redirect-url http://localhost:8080/callback
 ```
+
+Credentials are stored in `~/.config/omada-cli/`. No `.env` file required.
 
 ## Features
 
-- OAuth client-credentials authentication with automatic token refresh
+- Multi-account support — manage multiple controllers with named accounts
+- Two OAuth 2.0 grant types: client credentials (non-interactive) and authorization code (browser)
+- Automatic token refresh — commands never fail on an expired token if a refresh path exists
 - Human-friendly table output by default; `--output json` for AI agents and scripts
 - No interactive prompts — fully scriptable via flags and environment variables
 - Structured error output to stderr
@@ -55,27 +69,62 @@ export OMADA_OMADAC_ID=your-omadac-id
 
 ## Configuration
 
-The CLI reads its configuration from environment variables. See `.env.example` for a complete reference.
+Accounts are managed via `omada auth` commands and stored in `~/.config/omada-cli/`. See [Authentication](#authentication) below.
 
-### Omada Client Configuration
+### Environment Variables
 
-| Variable              | Required | Default | Description                                                                 |
-| --------------------- | -------- | ------- | --------------------------------------------------------------------------- |
-| `OMADA_BASE_URL`      | Yes      | -       | Base URL of the Omada controller (e.g., `https://omada-controller.local`)   |
-| `OMADA_CLIENT_ID`     | Yes      | -       | OAuth client ID generated under Omada Platform Integration                  |
-| `OMADA_CLIENT_SECRET` | Yes      | -       | OAuth client secret associated with the client ID                           |
-| `OMADA_OMADAC_ID`     | Yes      | -       | Omada controller ID (omadacId) to target                                    |
-| `OMADA_SITE_ID`       | No       | -       | Default site ID; can be overridden per command with `--site`                |
-| `OMADA_STRICT_SSL`    | No       | `true`  | Enforce strict SSL certificate validation (set to `false` for self-signed)  |
-| `OMADA_TIMEOUT`       | No       | `30000` | HTTP request timeout in milliseconds                                        |
+| Variable        | Description                                                              |
+| --------------- | ------------------------------------------------------------------------ |
+| `OMADA_ACCOUNT` | Override the active account for all commands (same as `--account` flag)  |
+| `OMADA_SITE_ID` | Override the default site ID for all commands (same as `--site` flag)    |
+| `OMADA_LOG_LEVEL` | Logging verbosity: `debug`, `info`, `warn`, `error`, `silent` (default: `info`) |
+| `OMADA_OUTPUT`  | Default output format: `table`, `json`, `yaml`, `csv` (default: `table`) |
+| `OMADA_NO_COLOR` | Set to `true` to disable color output                                   |
 
-### CLI Configuration
+## Authentication
 
-| Variable              | Required | Default | Description                                                                 |
-| --------------------- | -------- | ------- | --------------------------------------------------------------------------- |
-| `OMADA_CLI_LOG_LEVEL` | No       | `info`  | Logging verbosity (`debug`, `info`, `warn`, `error`, `silent`)              |
-| `OMADA_CLI_OUTPUT`    | No       | `table` | Default output format (`table`, `json`, `yaml`, `csv`). Override with `--output`. |
-| `OMADA_CLI_NO_COLOR`  | No       | `false` | Disable color output                                                        |
+Accounts are identified by a name you choose (e.g. `home`, `office`). Credentials are stored in `~/.config/omada-cli/accounts/<name>.json`.
+
+```bash
+omada auth add <name> [flags]   # add a controller account
+omada auth list                 # list all accounts
+omada auth status [<name>]      # show account info and token state
+omada auth default <name>       # set the default account
+omada auth remove <name>        # remove an account
+omada auth test [<name>]        # test connection and token validity
+```
+
+**Account resolution order per command:**
+1. `--account <name>` flag
+2. `OMADA_ACCOUNT` environment variable
+3. Configured default (`omada auth default <name>`)
+
+### Client Credentials
+
+All credentials passed directly. Non-interactive. Best for scripts and AI agents.
+
+```bash
+omada auth add home \
+  --url https://omada.local \
+  --omadac-id <omadacId> \
+  --client-id <clientId> \
+  --client-secret <clientSecret>
+```
+
+### Authorization Code
+
+Browser-based OAuth 2.0 login. The CLI spins up a temporary local HTTP server on the redirect URL's port to catch the callback, exchanges the code for tokens, then shuts down.
+
+```bash
+omada auth add home \
+  --url https://omada.local \
+  --omadac-id <omadacId> \
+  --client-id <clientId> \
+  --client-secret <clientSecret> \
+  --redirect-url http://localhost:8080/callback
+```
+
+The redirect URL must match exactly what is registered in the Omada controller's OAuth application settings.
 
 ## Global Flags
 
@@ -83,6 +132,7 @@ These flags are available on every command:
 
 | Flag             | Description                                              |
 | ---------------- | -------------------------------------------------------- |
+| `--account`      | Use a specific named account for this command            |
 | `--output`       | Output format: `table` (default), `json`, `yaml`, `csv` |
 | `--site`         | Override the default site ID for this command            |
 | `--quiet`        | Suppress all output except the payload                   |
@@ -108,8 +158,17 @@ These flags are available on every command:
 
 ```bash
 npm install
-cp .env.example .env
-# Edit .env with your controller credentials
+```
+
+To point at a real controller during development, add an account:
+
+```bash
+omada auth add dev \
+  --url https://omada.local \
+  --omadac-id <omadacId> \
+  --client-id <clientId> \
+  --client-secret <clientSecret>
+omada auth default dev
 ```
 
 ### Development mode
